@@ -290,3 +290,5 @@ railway up
 | Minimal frontend | ✅ Shop, Detail, Admin Panel |
 | Docker deployment | ✅ Dockerfile + docker-compose |
 | Seed data | ✅ `python manage.py seed_products` |
+#   s u p e r l a b s - b a c k e n d - 2 0 2 6  
+ 
