@@ -1,3 +1,12 @@
+notepad requirements.txt
+```
+
+---
+
+**Step 2 — Notepad will open**
+
+**Select all text** (`Ctrl + A`) → **Delete** → Then type this manually:
+```
 Django==4.2.11
 djangorestframework==3.15.1
 drf-yasg==1.21.7
@@ -6,3 +15,4 @@ psycopg2-binary==2.9.9
 Pillow==10.3.0
 python-decouple==3.8
 gunicorn==21.2.0
+whitenoise==6.6.0
