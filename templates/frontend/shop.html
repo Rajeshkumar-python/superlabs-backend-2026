@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SuperLabs Shop</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+    header { background: #cc0000; color: white; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.5rem; letter-spacing: 1px; }
+    header nav a { color: white; text-decoration: none; margin-left: 20px; font-size: 0.95rem; }
+    header nav a:hover { text-decoration: underline; }
+    .search-bar { background: white; padding: 24px 32px; display: flex; gap: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+    .search-bar input { flex: 1; padding: 10px 16px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; }
+    .search-bar select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; background: white; }
+    .search-bar button { padding: 10px 24px; background: #cc0000; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 1rem; }
+    .search-bar button:hover { background: #aa0000; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+    .results-info { color: #666; margin-bottom: 16px; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+    .card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.07); transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+    .card img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
+    .card-body { padding: 14px; }
+    .card-body h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; color: #222; line-height: 1.3; }
+    .card-body .price { font-size: 1.1rem; font-weight: 700; color: #cc0000; }
+    .card-body .compare { font-size: 0.82rem; color: #999; text-decoration: line-through; margin-left: 6px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; margin-top: 6px; }
+    .badge.in_stock { background: #e6f4ea; color: #256029; }
+    .badge.out_of_stock { background: #fce8e6; color: #c5221f; }
+    .badge.pre_order { background: #e8f0fe; color: #1558d6; }
+    .badge.discontinued { background: #f1f3f4; color: #888; }
+    .discount-tag { background: #cc0000; color: white; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; margin-left: 6px; font-weight: 700; }
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 32px; }
+    .pagination button { padding: 8px 16px; border: 1px solid #ddd; background: white; border-radius: 6px; cursor: pointer; }
+    .pagination button.active { background: #cc0000; color: white; border-color: #cc0000; }
+    .pagination button:hover:not(.active) { background: #f5f5f5; }
+    .empty { text-align: center; padding: 60px 20px; color: #999; }
+    .empty h2 { font-size: 1.4rem; margin-bottom: 8px; }
+    .loading { text-align: center; padding: 60px; color: #999; font-size: 1.1rem; }
+    .sku { font-size: 0.75rem; color: #aaa; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ SuperLabs Shop</h1>
+  <nav>
+    <a href="/shop/">Products</a>
+    <a href="/admin-panel/">Admin Panel</a>
+    <a href="/api/docs/">API Docs</a>
+  </nav>
+</header>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="Search products by name, SKU, or keyword..." />
+  <select id="availabilityFilter">
+    <option value="">All Availability</option>
+    <option value="in_stock">In Stock</option>
+    <option value="out_of_stock">Out of Stock</option>
+    <option value="pre_order">Pre Order</option>
+    <option value="discontinued">Discontinued</option>
+  </select>
+  <select id="orderingFilter">
+    <option value="-created_at">Newest First</option>
+    <option value="price">Price: Low to High</option>
+    <option value="-price">Price: High to Low</option>
+    <option value="name">Name A–Z</option>
+  </select>
+  <button onclick="loadProducts(1)">Search</button>
+</div>
+
+<div class="container">
+  <div id="resultsInfo" class="results-info"></div>
+  <div id="productGrid" class="grid"></div>
+  <div id="pagination" class="pagination"></div>
+</div>
+
+<script>
+  let currentPage = 1;
+
+  async function loadProducts(page = 1) {
+    currentPage = page;
+    const q = document.getElementById('searchInput').value.trim();
+    const availability = document.getElementById('availabilityFilter').value;
+    const ordering = document.getElementById('orderingFilter').value;
+
+    const params = new URLSearchParams({ page, page_size: 12, ordering });
+    if (q) params.set('q', q);
+    if (availability) params.set('availability', availability);
+
+    document.getElementById('productGrid').innerHTML = '<div class="loading">Loading products...</div>';
+    document.getElementById('pagination').innerHTML = '';
+
+    try {
+      const res = await fetch(`/api/products/?${params}`);
+      const data = await res.json();
+      renderProducts(data);
+    } catch (e) {
+      document.getElementById('productGrid').innerHTML = '<div class="empty"><h2>Error loading products</h2><p>Please check if the server is running.</p></div>';
+    }
+  }
+
+  function renderProducts(data) {
+    const grid = document.getElementById('productGrid');
+    const info = document.getElementById('resultsInfo');
+
+    info.textContent = `Showing ${data.results.length} of ${data.count} products (Page ${data.current_page} of ${data.total_pages})`;
+
+    if (!data.results.length) {
+      grid.innerHTML = '<div class="empty"><h2>No products found</h2><p>Try a different search keyword.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = data.results.map(p => {
+      const img = p.primary_image?.url || 'https://via.placeholder.com/300x200?text=No+Image';
+      const discount = p.discount_percentage ? `<span class="discount-tag">${p.discount_percentage}% OFF</span>` : '';
+      const compare = p.compare_at_price ? `<span class="compare">₹${Number(p.compare_at_price).toLocaleString('en-IN')}</span>` : '';
+      return `
+        <div class="card" onclick="window.location='/shop/${p.id}/'">
+          <img src="${img}" alt="${p.primary_image?.alt_text || p.name}" onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'"/>
+          <div class="card-body">
+            <div class="sku">SKU: ${p.sku}</div>
+            <h3>${p.name}</h3>
+            <div style="margin:6px 0;">
+              <span class="price">₹${Number(p.price).toLocaleString('en-IN')}</span>
+              ${compare}${discount}
+            </div>
+            <span class="badge ${p.availability}">${p.availability.replace('_',' ').toUpperCase()}</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    renderPagination(data);
+  }
+
+  function renderPagination(data) {
+    const container = document.getElementById('pagination');
+    if (data.total_pages <= 1) return;
+    let html = '';
+    if (data.previous) html += `<button onclick="loadProducts(${currentPage - 1})">← Prev</button>`;
+    for (let i = 1; i <= data.total_pages; i++) {
+      html += `<button class="${i === currentPage ? 'active' : ''}" onclick="loadProducts(${i})">${i}</button>`;
+    }
+    if (data.next) html += `<button onclick="loadProducts(${currentPage + 1})">Next →</button>`;
+    container.innerHTML = html;
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadProducts(1);
+  });
+
+  loadProducts(1);
+</script>
+</body>
+</html>
